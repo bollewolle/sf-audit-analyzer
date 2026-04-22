@@ -529,7 +529,29 @@ function groupEntriesForTimeline(entries) {
     }
   }
 
-  return Array.from(map.values()).sort(
-    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-  );
+  return Array.from(map.values()).sort((a, b) => {
+    // Primary: timestamp descending (newest first)
+    const tsDiff = new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+    if (tsDiff !== 0) return tsDiff;
+
+    // Tiebreaker 1: effective start date descending (missing values sort last)
+    const aEff = a.effectiveStartDate || '';
+    const bEff = b.effectiveStartDate || '';
+    if (aEff !== bEff) {
+      if (!aEff) return 1;
+      if (!bEff) return -1;
+      return bEff.localeCompare(aEff);
+    }
+
+    // Tiebreaker 2: effective sequence descending (null sorts last)
+    const aSeq = a.effectiveSequence;
+    const bSeq = b.effectiveSequence;
+    if (aSeq !== bSeq) {
+      if (aSeq == null) return 1;
+      if (bSeq == null) return -1;
+      return bSeq - aSeq;
+    }
+
+    return 0;
+  });
 }

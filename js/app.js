@@ -752,35 +752,35 @@ function renderTimelineView() {
       <div>
         <div class="card overflow-hidden">
           <button data-toggle-group="${escapeHtml(group.key)}" class="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors">
-            <div class="space-y-1">
-              <div class="flex items-center gap-2">
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2 flex-wrap">
                 ${chevron}
                 <span class="text-sm font-semibold font-mono">${formatDateTime(group.timestamp)}</span>
                 ${operationBadge(group.operation)}
                 ${group.fields.length > 0 ? `<span class="text-xs text-gray-500">${group.fields.length} field${group.fields.length !== 1 ? 's' : ''}</span>` : ''}
               </div>
-              <div class="flex items-center gap-2 ml-6 text-sm text-gray-500">
+              <div class="flex items-center gap-1.5 ml-6 flex-wrap">
+                ${group.module ? `<span class="badge badge-module">${escapeHtml(group.module)}</span>` : ''}
+                ${group.functionalArea ? `<span class="text-gray-400">›</span><span class="badge badge-fa">${escapeHtml(group.functionalArea)}</span>` : ''}
+                ${group.functionalSubArea ? `<span class="text-gray-400">›</span><span class="badge badge-fsa">${escapeHtml(group.functionalSubArea)}</span>` : ''}
+              </div>
+              ${group.effectiveStartDate || group.effectiveSequence !== null ? `
+                <div class="flex items-center gap-1.5 ml-6 flex-wrap">
+                  ${group.effectiveStartDate ? `<span class="badge badge-effective">Effective: ${escapeHtml(group.effectiveStartDate)}</span>` : ''}
+                  ${group.effectiveSequence !== null ? `<span class="badge badge-seq">Seq: ${group.effectiveSequence}</span>` : ''}
+                </div>
+              ` : ''}
+              <div class="flex items-center gap-2 ml-6 text-sm text-gray-600">
                 <span>Changed by: <span class="font-medium text-gray-900">${escapeHtml(group.changedBy)}</span>
                   ${group.changedByUsername ? `<span class="text-xs ml-1">(${escapeHtml(group.changedByUsername)})</span>` : ''}
                 </span>
                 ${group.proxyInfo ? `<span class="text-xs italic">${escapeHtml(group.proxyInfo)}</span>` : ''}
-              </div>
-              <div class="flex items-center gap-2 ml-6 text-xs text-gray-500">
-                <span>${escapeHtml(group.module)}</span>
-                ${group.functionalArea ? `<span>›</span><span>${escapeHtml(group.functionalArea)}</span>` : ''}
-                ${group.functionalSubArea ? `<span>›</span><span>${escapeHtml(group.functionalSubArea)}</span>` : ''}
               </div>
               ${group.contexts.length > 0 ? `
                 <div class="flex items-center gap-2 ml-6 text-xs text-gray-500">
                   ${group.contexts.map((c, ci) => `
                     <span>${escapeHtml(c.key)}: <span class="font-medium">${escapeHtml(c.value)}</span>${ci < group.contexts.length - 1 ? ' ›' : ''}</span>
                   `).join('')}
-                </div>
-              ` : ''}
-              ${group.effectiveStartDate || group.effectiveSequence !== null ? `
-                <div class="ml-6 text-xs text-gray-500">
-                  ${group.effectiveStartDate ? `<span>Effective: ${escapeHtml(group.effectiveStartDate)}</span>` : ''}
-                  ${group.effectiveSequence !== null ? `<span class="ml-2">Seq: ${group.effectiveSequence}</span>` : ''}
                 </div>
               ` : ''}
             </div>

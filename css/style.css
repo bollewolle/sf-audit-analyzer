@@ -32,6 +32,13 @@
 .badge-EDU { background: #f3e8ff; color: #6b21a8; border-color: #e9d5ff; }
 .badge-default { background: #f3f4f6; color: #1f2937; border-color: #e5e7eb; }
 
+/* Timeline path / effective-date badges */
+.badge-module { background: #e0e7ff; color: #3730a3; border-color: #c7d2fe; font-weight: 600; }
+.badge-fa { background: #e0f2fe; color: #075985; border-color: #bae6fd; font-weight: 500; }
+.badge-fsa { background: #cffafe; color: #155e75; border-color: #a5f3fc; font-weight: 500; }
+.badge-effective { background: #d1fae5; color: #065f46; border-color: #a7f3d0; font-weight: 500; }
+.badge-seq { background: #fef3c7; color: #92400e; border-color: #fde68a; font-weight: 600; }
+
 /* Operation bar colors */
 .op-color-U { background-color: #3b82f6; }
 .op-color-I { background-color: #22c55e; }
