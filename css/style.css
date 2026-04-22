@@ -1,0 +1,137 @@
+/* ── Card Component ─────────────────────────────────────────── */
+.card {
+  background: white;
+  border: 1px solid hsl(214.3, 31.8%, 91.4%);
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+/* ── Badge Base ────────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border: 1px solid;
+  white-space: nowrap;
+}
+
+.badge-outline {
+  background: transparent;
+  border-color: hsl(214.3, 31.8%, 91.4%);
+  color: hsl(222.2, 47.4%, 11.2%);
+}
+
+/* Operation badge colors */
+.badge-U { background: #dbeafe; color: #1e40af; border-color: #bfdbfe; }
+.badge-I { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.badge-D { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+.badge-COR { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+.badge-EDU { background: #f3e8ff; color: #6b21a8; border-color: #e9d5ff; }
+.badge-default { background: #f3f4f6; color: #1f2937; border-color: #e5e7eb; }
+
+/* Operation bar colors */
+.op-color-U { background-color: #3b82f6; }
+.op-color-I { background-color: #22c55e; }
+.op-color-D { background-color: #ef4444; }
+.op-color-COR { background-color: #f97316; }
+.op-color-EDU { background-color: #a855f7; }
+.op-color-default { background-color: #9ca3af; }
+
+/* ── Drop Zone ─────────────────────────────────────────────── */
+.drop-zone {
+  border: 2px dashed hsl(215.4, 16.3%, 76.9%);
+  transition: border-color 0.15s, background-color 0.15s;
+  cursor: pointer;
+}
+.drop-zone:hover {
+  border-color: hsl(222.2, 47.4%, 51.2%);
+}
+.drop-zone.drag-over {
+  border-color: hsl(222.2, 47.4%, 11.2%);
+  background-color: hsl(222.2, 47.4%, 11.2%, 0.03);
+}
+
+/* ── Button ────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background-color 0.15s, color 0.15s, opacity 0.15s;
+  cursor: pointer;
+  border: none;
+  outline: none;
+}
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary {
+  background: hsl(222.2, 47.4%, 11.2%);
+  color: hsl(210, 40%, 98%);
+  padding: 0.625rem 1.25rem;
+}
+.btn-primary:hover:not(:disabled) { background: hsl(222.2, 47.4%, 21.2%); }
+.btn-outline {
+  background: transparent;
+  border: 1px solid hsl(214.3, 31.8%, 91.4%);
+  color: hsl(222.2, 47.4%, 11.2%);
+  padding: 0.375rem 0.75rem;
+}
+.btn-outline:hover:not(:disabled) { background: hsl(210, 40%, 96.1%); }
+.btn-ghost {
+  background: transparent;
+  color: hsl(222.2, 47.4%, 11.2%);
+  padding: 0.375rem 0.75rem;
+}
+.btn-ghost:hover:not(:disabled) { background: hsl(210, 40%, 96.1%); }
+
+/* ── Input / Select ────────────────────────────────────────── */
+.input {
+  height: 2rem;
+  border-radius: 0.375rem;
+  border: 1px solid hsl(214.3, 31.8%, 91.4%);
+  background: white;
+  padding: 0 0.5rem;
+  font-size: 0.875rem;
+  outline: none;
+}
+.input:focus { border-color: hsl(222.2, 47.4%, 51.2%); box-shadow: 0 0 0 1px hsl(222.2, 47.4%, 51.2%); }
+
+/* ── Table ─────────────────────────────────────────────────── */
+.table { width: 100%; border-collapse: collapse; }
+.table th {
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: hsl(215.4, 16.3%, 46.9%);
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid hsl(214.3, 31.8%, 91.4%);
+}
+.table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid hsl(214.3, 31.8%, 94.4%);
+  vertical-align: top;
+}
+.table tr.clickable { cursor: pointer; }
+.table tr.clickable:hover { background: hsl(210, 40%, 96.1%); }
+
+/* ── Spinner ───────────────────────────────────────────────── */
+@keyframes spin { to { transform: rotate(360deg); } }
+.animate-spin { animation: spin 1s linear infinite; }
+
+/* ── Timeline Connector ────────────────────────────────────── */
+.timeline-connector {
+  width: 1px;
+  height: 1rem;
+  background: hsl(214.3, 31.8%, 91.4%);
+  margin: 0.25rem auto;
+}
+
+/* ── Misc ──────────────────────────────────────────────────── */
+.text-muted { color: hsl(215.4, 16.3%, 46.9%); }
+.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+.break-all { word-break: break-all; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
