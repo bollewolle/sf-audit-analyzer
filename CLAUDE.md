@@ -42,7 +42,8 @@ Standalone, static HTML/JS/CSS tool that parses SAP SuccessFactors Change Audit 
 
 Parses SAP SuccessFactors Change Audit Report CSVs with:
 - Variable-length header metadata section (key-value pairs before first blank line)
-- 31 data columns (Changed By, Proxy, Subject, Module, Contexts 1-5, Field, Old/New Value, Operation, Timestamp, Effective Date/Sequence)
+- Data columns resolved by header name (`buildColumnMap`), supporting both layouts: legacy 31-column and newer 33-column (adds `Business Key` + `Correlation ID` before `Field Name`). Columns: Changed By, Proxy, Subject, Module, Contexts 1-5, Field, Old/New Value, Operation, Timestamp, Effective Date/Sequence
+- BOM may be attached to the first line (legacy) or sit on its own line (newer exports) — both are stripped before header parsing
 - Report types: `CAL-*`, `RBP_ROLE_CHANGE_REPORT`, `OTHER_CONFIGURATION_CHANGES_AUDIT_REPORT`
 - Operation codes: U (Update), I (Insert), D (Delete), COR (Correct), EDU (Edit/Update effective-dated)
 
@@ -52,3 +53,4 @@ Parses SAP SuccessFactors Change Audit Report CSVs with:
 - Test with real SAP SF Change Audit Report CSVs
 - Verify: BOM handling, multiline quoted fields, multiple files, empty reports
 - Check charts render correctly, tables paginate, filters work, export/copy functions work
+- Parser regression tests: `node tests/parser.test.mjs` (covers both the 31-column and 33-column formats; loads the real `parser.js` + PapaParse, no npm install needed)

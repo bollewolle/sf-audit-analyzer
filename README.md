@@ -46,7 +46,7 @@ Then open `http://localhost:8000` in your browser.
 
 This tool parses SAP SuccessFactors Change Audit Report CSVs with:
 
-- **31 data columns**: Changed By (first/last/username), Proxy, Provisioning User, Subject User, Module, Functional Area, Functional Sub Area, Contexts 1-5, Field Name, Old Value, New Value, Operation, Timestamp, Effective Start Date, Effective Sequence
+- **Data columns** (matched by header name, so both the 31-column and 33-column exports work): Changed By (first/last/username), Proxy, Provisioning User, Subject User, Module, Functional Area, Functional Sub Area, Contexts 1-5, optional Business Key + Correlation ID, Field Name, Old Value, New Value, Operation, Timestamp, Effective Start Date, Effective Sequence
 - **Report types**: `CAL-*` (Change Audit Log), `RBP_ROLE_CHANGE_REPORT`, `OTHER_CONFIGURATION_CHANGES_AUDIT_REPORT`
 - **Operation codes**: U (Update), I (Insert), D (Delete), COR (Correct), EDU (Edit/Update effective-dated)
 

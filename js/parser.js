@@ -12,52 +12,124 @@
  *   subject_first_name, subject_last_name, subject_id, subject_id_type,
  *   module, functional_area, functional_sub_area,
  *   contexts: [{key, value}],
+ *   business_key, correlation_id,
  *   field_name, old_value, new_value, operation,
  *   timestamp (ISO string), effective_start_date (string|null),
  *   effective_sequence (number|null)
  * }
  */
 
-/* ── Column indices (31-column format) ─────────────────────── */
-const COL_CHANGED_BY_FIRST = 0;
-const COL_CHANGED_BY_LAST = 1;
-const COL_CHANGED_BY_USER = 2;
-const COL_PROXY_FIRST = 3;
-const COL_PROXY_LAST = 4;
-const COL_PROXY_USER = 5;
-const COL_PROV_USER_ID = 6;
-const COL_PROV_USER_EMAIL = 7;
-const COL_SUBJECT_FIRST = 8;
-const COL_SUBJECT_LAST = 9;
-const COL_SUBJECT_ID = 10;
-const COL_MODULE = 11;
-const COL_FUNC_AREA = 12;
-const COL_FUNC_SUB_AREA = 13;
-const COL_CTX1_KEY = 14;
-const COL_CTX1_VAL = 15;
-const COL_CTX2_KEY = 16;
-const COL_CTX2_VAL = 17;
-const COL_CTX3_KEY = 18;
-const COL_CTX3_VAL = 19;
-const COL_CTX4_KEY = 20;
-const COL_CTX4_VAL = 21;
-const COL_CTX5_KEY = 22;
-const COL_CTX5_VAL = 23;
-const COL_FIELD_NAME = 24;
-const COL_OLD_VALUE = 25;
-const COL_NEW_VALUE = 26;
-const COL_OPERATION = 27;
-const COL_TIMESTAMP = 28;
-const COL_EFF_START = 29;
-const COL_EFF_SEQ = 30;
+/* ── Column layout ─────────────────────────────────────────────
+ * Columns are resolved by header name (see buildColumnMap) so the
+ * parser handles both the legacy 31-column export and the newer
+ * 33-column export, which inserts "Business Key" and "Correlation ID"
+ * between the context columns and "Field Name". The positional indices
+ * below are used only as a fallback when the header row can't be
+ * matched by name.
+ */
+const LEGACY_INDICES = {
+  changed_by_first: 0, changed_by_last: 1, changed_by_user: 2,
+  proxy_first: 3, proxy_last: 4, proxy_user: 5,
+  prov_user_id: 6, prov_user_email: 7,
+  subject_first: 8, subject_last: 9, subject_id: 10,
+  module: 11, func_area: 12, func_sub_area: 13,
+  ctx_keys: [14, 16, 18, 20, 22],
+  ctx_vals: [15, 17, 19, 21, 23],
+  business_key: -1, correlation_id: -1,
+  field_name: 24, old_value: 25, new_value: 26,
+  operation: 27, timestamp: 28, eff_start: 29, eff_seq: 30,
+};
 
-const EXPECTED_COLUMNS = 31;
 const SUBJECT_ID_RE = /^(.+?)\s*\(([^)]+)\)\s*$/;
 
 /* ── Helpers ───────────────────────────────────────────────── */
 
 function stripBom(text) {
   return text.replace(/^\uFEFF/, '');
+}
+
+/** Read a cell by column index, tolerating missing/short rows. */
+function cell(row, idx) {
+  if (idx == null || idx < 0 || idx >= row.length) return '';
+  const v = row[idx];
+  return v == null ? '' : v;
+}
+
+/**
+ * Resolve column positions from the data header row by matching header
+ * names. This makes the parser robust to the legacy 31-column layout, the
+ * newer 33-column layout (extra "Business Key" / "Correlation ID" columns),
+ * and any future column re-ordering. Returns a map of logical name -> index
+ * (-1 when not found), or null if essential columns can't be located.
+ */
+function buildColumnMap(headers) {
+  const map = {
+    changed_by_first: -1, changed_by_last: -1, changed_by_user: -1,
+    proxy_first: -1, proxy_last: -1, proxy_user: -1,
+    prov_user_id: -1, prov_user_email: -1,
+    subject_first: -1, subject_last: -1, subject_id: -1,
+    module: -1, func_area: -1, func_sub_area: -1,
+    ctx_keys: [-1, -1, -1, -1, -1],
+    ctx_vals: [-1, -1, -1, -1, -1],
+    business_key: -1, correlation_id: -1,
+    field_name: -1, old_value: -1, new_value: -1,
+    operation: -1, timestamp: -1, eff_start: -1, eff_seq: -1,
+  };
+
+  headers.forEach((raw, i) => {
+    // Normalise: lowercase, collapse any non-alphanumeric run to a space.
+    const h = String(raw == null ? '' : raw)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+
+    const ctxM = h.match(/^context\s*([1-5])\s*(key|value)$/);
+    if (ctxM) {
+      const n = parseInt(ctxM[1], 10) - 1;
+      if (ctxM[2] === 'key') map.ctx_keys[n] = i;
+      else map.ctx_vals[n] = i;
+      return;
+    }
+    if (h.includes('changed by')) {
+      if (h.includes('first')) map.changed_by_first = i;
+      else if (h.includes('last')) map.changed_by_last = i;
+      else if (h.includes('username')) map.changed_by_user = i;
+      return;
+    }
+    if (h.includes('proxy') || h.includes('delegatee')) {
+      if (h.includes('first')) map.proxy_first = i;
+      else if (h.includes('last')) map.proxy_last = i;
+      else if (h.includes('username')) map.proxy_user = i;
+      return;
+    }
+    if (h.includes('provisioning user')) {
+      if (h.includes('email')) map.prov_user_email = i;
+      else if (h.includes('id')) map.prov_user_id = i;
+      return;
+    }
+    if (h.includes('subject')) {
+      if (h.includes('first')) map.subject_first = i;
+      else if (h.includes('last')) map.subject_last = i;
+      else if (h.includes('id')) map.subject_id = i;
+      return;
+    }
+    if (h === 'module') { map.module = i; return; }
+    if (h.includes('functional sub area')) { map.func_sub_area = i; return; }
+    if (h.includes('functional area')) { map.func_area = i; return; }
+    if (h.includes('business key')) { map.business_key = i; return; }
+    if (h.includes('correlation id')) { map.correlation_id = i; return; }
+    if (h.includes('field name')) { map.field_name = i; return; }
+    if (h.includes('old value')) { map.old_value = i; return; }
+    if (h.includes('new value')) { map.new_value = i; return; }
+    if (h.includes('operation')) { map.operation = i; return; }
+    if (h.includes('timestamp')) { map.timestamp = i; return; }
+    if (h.includes('effective start date')) { map.eff_start = i; return; }
+    if (h.includes('effective sequence')) { map.eff_seq = i; return; }
+  });
+
+  // Essential columns we can't sensibly parse without.
+  if (map.timestamp < 0 || map.operation < 0 || map.module < 0) return null;
+  return map;
 }
 
 function isBlank(v) {
@@ -167,8 +239,11 @@ function parseAuditCsv(text, filename = 'unknown') {
   const startTime = performance.now();
   const warnings = [];
 
-  // Strip BOM
+  // Strip BOM, then drop any leading blank lines. Newer SF exports place the
+  // BOM on a line of its own; once the BOM is removed that leaves an empty
+  // first line which would otherwise be mistaken for the header/data separator.
   text = stripBom(text);
+  text = text.replace(/^(?:[ \t]*\r?\n)+/, '');
 
   // Split into header section and data section at first blank line
   const lines = text.split('\n');
@@ -245,14 +320,17 @@ function parseAuditCsv(text, filename = 'unknown') {
     };
   }
 
-  // First row is column headers
+  // First row is column headers — resolve column positions by name so the
+  // 31-column and 33-column layouts both parse correctly.
   const columnHeaders = parsed.data[0];
-  const numCols = columnHeaders.length;
-  if (numCols !== EXPECTED_COLUMNS) {
+  let col = buildColumnMap(columnHeaders);
+  if (!col) {
     warnings.push(
-      `Expected ${EXPECTED_COLUMNS} columns, got ${numCols}. ` +
-      'Parsing will use positional indices — results may be inaccurate.'
+      `Could not match expected columns by header name (got ${columnHeaders.length} ` +
+      'columns). Falling back to the legacy 31-column positional layout — ' +
+      'results may be inaccurate.'
     );
+    col = LEGACY_INDICES;
   }
 
   // Parse all data rows
@@ -263,38 +341,29 @@ function parseAuditCsv(text, filename = 'unknown') {
     // Skip empty rows
     if (!row || row.every(c => !c || c.trim() === '')) continue;
 
-    // Pad short rows
-    while (row.length < EXPECTED_COLUMNS) row.push('');
-
     try {
       // Parse subject ID
-      const subjectIdRaw = row[COL_SUBJECT_ID].trim();
+      const subjectIdRaw = cell(row, col.subject_id).trim();
       const [subjectId, subjectIdType] = parseSubjectId(subjectIdRaw);
 
       // Build context list
       const contexts = [];
-      const ctxPairs = [
-        [COL_CTX1_KEY, COL_CTX1_VAL],
-        [COL_CTX2_KEY, COL_CTX2_VAL],
-        [COL_CTX3_KEY, COL_CTX3_VAL],
-        [COL_CTX4_KEY, COL_CTX4_VAL],
-        [COL_CTX5_KEY, COL_CTX5_VAL],
-      ];
-      for (const [keyIdx, valIdx] of ctxPairs) {
-        const k = row[keyIdx].trim();
-        const v = row[valIdx].trim();
+      for (let c = 0; c < col.ctx_keys.length; c++) {
+        const k = cell(row, col.ctx_keys[c]).trim();
+        const v = cell(row, col.ctx_vals[c]).trim();
         if (k) contexts.push({ key: k, value: v });
       }
 
       // Parse timestamp
-      const ts = parseTimestamp(row[COL_TIMESTAMP]);
+      const tsRaw = cell(row, col.timestamp);
+      const ts = parseTimestamp(tsRaw);
       if (!ts) {
-        warnings.push(`Row ${i}: unparseable timestamp '${row[COL_TIMESTAMP].trim()}'`);
+        warnings.push(`Row ${i}: unparseable timestamp '${tsRaw.trim()}'`);
         continue;
       }
 
       // Parse effective sequence
-      const effSeqRaw = row[COL_EFF_SEQ].trim();
+      const effSeqRaw = cell(row, col.eff_seq).trim();
       let effSeq = null;
       if (effSeqRaw && effSeqRaw !== '0') {
         const parsed = parseInt(effSeqRaw, 10);
@@ -304,28 +373,30 @@ function parseAuditCsv(text, filename = 'unknown') {
       }
 
       entries.push({
-        changed_by_first_name: row[COL_CHANGED_BY_FIRST].trim(),
-        changed_by_last_name: row[COL_CHANGED_BY_LAST].trim(),
-        changed_by_username: row[COL_CHANGED_BY_USER].trim(),
-        proxy_first_name: clean(row[COL_PROXY_FIRST]),
-        proxy_last_name: clean(row[COL_PROXY_LAST]),
-        proxy_username: clean(row[COL_PROXY_USER]),
-        provisioning_user_id: clean(row[COL_PROV_USER_ID]),
-        provisioning_user_email: clean(row[COL_PROV_USER_EMAIL]),
-        subject_first_name: clean(row[COL_SUBJECT_FIRST]),
-        subject_last_name: clean(row[COL_SUBJECT_LAST]),
+        changed_by_first_name: cell(row, col.changed_by_first).trim(),
+        changed_by_last_name: cell(row, col.changed_by_last).trim(),
+        changed_by_username: cell(row, col.changed_by_user).trim(),
+        proxy_first_name: clean(cell(row, col.proxy_first)),
+        proxy_last_name: clean(cell(row, col.proxy_last)),
+        proxy_username: clean(cell(row, col.proxy_user)),
+        provisioning_user_id: clean(cell(row, col.prov_user_id)),
+        provisioning_user_email: clean(cell(row, col.prov_user_email)),
+        subject_first_name: clean(cell(row, col.subject_first)),
+        subject_last_name: clean(cell(row, col.subject_last)),
         subject_id: subjectId,
         subject_id_type: subjectIdType,
-        module: row[COL_MODULE].trim(),
-        functional_area: row[COL_FUNC_AREA].trim(),
-        functional_sub_area: clean(row[COL_FUNC_SUB_AREA]),
+        module: cell(row, col.module).trim(),
+        functional_area: cell(row, col.func_area).trim(),
+        functional_sub_area: clean(cell(row, col.func_sub_area)),
         contexts,
-        field_name: row[COL_FIELD_NAME].trim(),
-        old_value: clean(row[COL_OLD_VALUE]),
-        new_value: clean(row[COL_NEW_VALUE]),
-        operation: row[COL_OPERATION].trim(),
+        business_key: clean(cell(row, col.business_key)),
+        correlation_id: clean(cell(row, col.correlation_id)),
+        field_name: cell(row, col.field_name).trim(),
+        old_value: clean(cell(row, col.old_value)),
+        new_value: clean(cell(row, col.new_value)),
+        operation: cell(row, col.operation).trim(),
         timestamp: ts.toISOString(),
-        effective_start_date: parseDate(row[COL_EFF_START]),
+        effective_start_date: parseDate(cell(row, col.eff_start)),
         effective_sequence: effSeq,
       });
     } catch (e) {
